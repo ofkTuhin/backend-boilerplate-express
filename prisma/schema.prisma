@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserType {
+  SUPER_ADMIN
+  USER
+}
+
+
+
+model Permission {
+  id        String   @id @default(uuid()) @db.Uuid
+  action    String   @db.VarChar(50)
+  moduleId  String   @map("module_id") @db.Uuid
+  status    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  module          Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  rolePermissions RolePermission[]
+
+  @@index([moduleId])
+  @@map("permissions")
+}
+
+model Module {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique @db.VarChar(100)
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  permissions Permission[]
+
+  @@map("modules")
+}
+
+model Role {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String?   @map("company_id") @db.Uuid
+  branchId    String?   @map("branch_id") @db.Uuid
+  name        String     @db.VarChar(100)
+  description String?   @db.VarChar(255)
+  status      Boolean   @default(true)
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime? @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  
+
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model RolePermission {
+  id           String   @id @default(uuid()) @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  companyId          String?   @map("company_id") @db.Uuid
+  roleId             String    @map("role_id") @db.Uuid
+  email              String    @unique
+  firstName          String?   @map("first_name")
+  lastName           String?   @map("last_name")
+  password           String?
+  countryCode        String?   @map("country_code")
+  phoneNumber        String?   @unique @map("phone_number")
+  avatar             String?
+  registrationStatus String?   @map("registration_status")
+  userType           UserType  @default(USER) @map("user_type")
+  status             Boolean   @default(true)
+  isVerified         Boolean   @default(false) @map("is_verified")
+  isDeleted          Boolean   @default(false) @map("is_deleted")
+  createdBy          String?   @map("created_by")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime? @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  role    Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  userBranches                 UserBranch[]
+  userDeviceMeta               UserDeviceMeta[]
+  userMeta                     UserMeta[]
+
+ 
+
+  @@map("users")
+
+ 
+}
+
+model UserMeta {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  key       String
+  value     String
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("users_meta")
+}
+
+model UserDeviceMeta {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  key       String
+  value     String
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+@@index([userId,key])
+  @@map("user_devices_meta")
+}
+
+
+model OTP {
+  id          String    @id @default(uuid()) @db.Uuid
+  otp         String
+  expiresAt   DateTime  @map("expires_at")
+  email       String?
+  phoneNumber String?   @map("phone_number")
+  status      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime? @updatedAt @map("updated_at")
+}
+
+model UserBranch {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  branchId  String    @map("branch_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_branches")
+}
+
+
